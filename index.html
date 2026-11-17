@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>overgrown</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eadf;--ink:#38422f;--btn:#d6d5cc;--btn2:#c5c5ba;--hi:#f7f6ee;--lo:#8e8d84;--edge:#3a3d33;--clock:#33492f;--field:#f4f3ea;--fsh:#b9b8ac;--ph:#a3a395;--win:#e4e3d8;--wedge:#2b2b2b;--th:#6b6c5d}
+[data-theme=dark]{--bg:#0f1519;--ink:#c3d2b4;--btn:#2a3236;--btn2:#1f272a;--hi:#46525a;--lo:#12171a;--edge:#06090a;--clock:#b9dc8c;--field:#182024;--fsh:#0b0f11;--ph:#5a6860;--win:#212a2e;--wedge:#050708;--th:#8a988a}
+[data-theme=dark] #bg{filter:brightness(.55) saturate(.9)}
+[data-theme=dark] #garden{filter:brightness(.7) saturate(.9)}
+[data-theme=dark] #cal{filter:brightness(.68)}
+[data-theme=dark] #fx{filter:brightness(.8)}
+[data-theme=dark] td canvas{filter:brightness(.7)}
+#gl{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:6;pointer-events:none;mix-blend-mode:screen;image-rendering:auto;display:none}
+[data-theme=dark] #gl{display:block}
+
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink)}
+body{font-family:'Silkscreen','Courier New',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;gap:14px}
+button,input{font:inherit;color:inherit}
+.btn{background:var(--btn);color:var(--ink);border:0;padding:9px 15px;margin:3px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;font-size:13px;
+  box-shadow:inset -3px -3px 0 var(--lo),inset 3px 3px 0 var(--hi),0 0 0 2px var(--edge)}
+.btn:active,.btn.on{background:var(--btn2);box-shadow:inset 3px 3px 0 var(--lo),inset -3px -3px 0 var(--hi),0 0 0 2px var(--edge)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+nav{display:flex;gap:8px}
+main{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#garden{width:min(100%,calc(64vh*176/204),640px);aspect-ratio:176/204;height:auto}
+#clock{font-size:clamp(40px,9vw,66px);letter-spacing:4px;color:var(--clock);line-height:1;font-variant-numeric:tabular-nums}
+#topic{background:var(--field);border:0;outline:0;padding:9px 12px;width:min(340px,86vw);text-align:center;font-size:14px;
+  box-shadow:inset 3px 3px 0 var(--fsh),0 0 0 2px var(--edge)}
+#topic::placeholder{color:var(--ph)}
+#cal{width:min(100%,800px)}
+#month{min-width:210px;text-align:center;font-size:16px;letter-spacing:2px}
+#bg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+nav,main{position:relative;z-index:1}
+#fx{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:5;pointer-events:none}
+#flash{z-index:11;position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+#flash.on{opacity:.7;transition:none}
+#scrim,.scrim{z-index:10;position:fixed;inset:0;background:rgba(40,48,34,.35);display:flex;align-items:center;justify-content:center;padding:12px}
+.win{background:var(--win);color:var(--ink);border:2px solid var(--wedge);box-shadow:5px 5px 0 var(--wedge);width:min(620px,96vw);max-height:84vh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:5px 7px;border-bottom:2px solid var(--wedge);background:repeating-linear-gradient(to bottom,var(--win) 0 2px,var(--wedge) 2px 3px)}
+.bar .t{background:var(--win);padding:0 10px;font-size:13px;letter-spacing:1px;margin:0 auto;transform:translateX(-12px)}
+.close{width:16px;height:16px;border:2px solid var(--wedge);background:var(--win);cursor:pointer;padding:0}
+.close:active{background:var(--wedge)}
+.body{overflow:auto;padding:8px 12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:6px 6px;border-bottom:2px solid var(--wedge);font-weight:400;color:var(--th);letter-spacing:1px}
+td{padding:8px 6px;border-bottom:1px solid var(--fsh);vertical-align:middle}
+td.n{width:130px}
+td.n div{display:flex;align-items:center;gap:8px}
+td canvas{width:64px;height:80px;background:var(--bg);border:1px solid var(--fsh)}
+td.tp{word-break:break-word}
+.foot{border-top:2px solid var(--wedge);padding:8px 12px;font-size:12px;display:flex;justify-content:space-between;letter-spacing:1px}
+footer{margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;font-size:12px;letter-spacing:2px;color:var(--th);position:relative;z-index:1}
+.btn.sm{font-size:11px;padding:6px 10px}
+.help{padding:4px 2px;font-size:12px;line-height:1.7}
+.help ol{margin:0;padding-left:22px}
+.help li{margin:0 0 9px}
+.help b{color:var(--clock);font-weight:400}
+.field{display:block;width:100%;background:var(--field);border:0;outline:0;padding:9px 10px;margin:0 0 12px;font-size:12px;
+  box-shadow:inset 3px 3px 0 var(--fsh),0 0 0 2px var(--edge);resize:vertical}
+.field::placeholder{color:var(--ph)}
+#msgState{font-size:12px;letter-spacing:1px;margin-left:8px}
+@media (max-width:520px){
+  body{padding:10px 8px 20px;gap:10px}
+  main{gap:10px}
+  .btn{padding:8px 11px;font-size:12px}
+  #month{min-width:0;font-size:13px;flex:1}
+  .win{max-height:90vh}
+  td.n{width:96px}
+  td canvas{width:48px;height:60px}
+  th,td{padding:6px 3px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+<canvas id="gl"></canvas>
+<nav>
+  <button class="btn on" id="navTimer">timer</button>
+  <button class="btn" id="navCal">calendar</button>
+  <button class="btn" id="navTheme">dark</button>
+</nav>
+
+<main id="vTimer">
+  <canvas id="garden" width="176" height="204"></canvas>
+  <div id="clock">25:00</div>
+  <input id="topic" type="text" maxlength="60" placeholder="topic" autocomplete="off">
+  <div class="row">
+    <button class="btn on" id="mDown">down</button>
+    <button class="btn" id="mUp">up</button>
+    <button class="btn" id="minus">-</button>
+    <button class="btn" id="plus">+</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="play">play</button>
+    <button class="btn" id="stop">stop</button>
+    <button class="btn" id="snap">snap</button>
+  </div>
+</main>
+
+<main id="vCal" hidden>
+  <div class="row">
+    <button class="btn" id="prev">&lt;</button>
+    <div id="month"></div>
+    <button class="btn" id="next">&gt;</button>
+  </div>
+  <canvas id="cal" width="198" height="190"></canvas>
+</main>
+
+<footer>
+  <span>made by ellie</span>
+  <button class="btn sm" id="fHelp">how to use</button>
+  <button class="btn sm" id="fMsg">message</button>
+</footer>
+
+<div id="scrim" hidden>
+  <div class="win">
+    <div class="bar"><button class="close" id="wClose" aria-label="close"></button><span class="t" id="wTitle"></span></div>
+    <div class="body">
+      <table>
+        <thead><tr><th>session</th><th>topic</th><th>duration</th><th>time</th></tr></thead>
+        <tbody id="wRows"></tbody>
+      </table>
+    </div>
+    <div class="foot"><span id="wCount"></span><span id="wTotal"></span></div>
+  </div>
+</div>
+<div class="scrim" id="helpWin" hidden>
+  <div class="win">
+    <div class="bar"><button class="close" data-close aria-label="close"></button><span class="t">how to use</span></div>
+    <div class="body help"><ol>
+      <li><b>Topic.</b> Type what you are studying. You can leave it empty.</li>
+      <li><b>Down or up.</b> Down counts a time you set with - and +. Up counts how long you study.</li>
+      <li><b>Play.</b> Plants start to grow out of the computer. Pause to rest. Stop to finish and save the session.</li>
+      <li><b>Snap.</b> Saves a picture of the whole garden with the time and date.</li>
+      <li><b>Calendar.</b> Every key is a day. Plants grow on the days you studied. Click a day to see its sessions, topics, durations and times.</li>
+      <li><b>Rewards.</b> The longer you study, the more grows. Studying on following days makes plants grow faster. Butterflies arrive after a while, and rare animals visit now and then.</li>
+      <li><b>Dark.</b> Switch the look from the top. In dark, glowworms light up the garden.</li>
+    </ol></div>
+  </div>
+</div>
+<div class="scrim" id="msgWin" hidden>
+  <div class="win">
+    <div class="bar"><button class="close" data-close aria-label="close"></button><span class="t">message</span></div>
+    <div class="body">
+      <input class="field" id="msgFrom" type="email" placeholder="your email (optional)" autocomplete="email">
+      <textarea class="field" id="msgText" rows="6" maxlength="2000" placeholder="message"></textarea>
+      <button class="btn" id="msgSend">send</button><span id="msgState"></span>
+    </div>
+  </div>
+</div>
+<div id="flash"></div>
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(x,y,s){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,2147483647))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+const dk = ts => { const d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+
+/* ---------- growth maths ----------
+   G = "growth minutes". Every real minute adds  rate  growth minutes, where
+     rate = flow(elapsed) * streak
+     flow   : 1.0 -> 1.5 (smooth) over the first 50 minutes of a session, so staying longer pays more per minute
+     streak : +5% for each consecutive earlier day studied, up to +35%
+   Plant i sprouts at G = i(i+1)/2 (new plants arrive quickly, then every few minutes)
+   and grows with  1 - exp(-(G - start)/tau)  with tau = 9 + 2i  (fast early reward, endless slow gain).
+   Tree height = 6 + 30 ln(1 + (G-30)/25), vines lengthen toward their full length, never stopping. */
+const flow = em => { const x = clamp(em/50, 0, 1); return 1 + .5*x*x*(3-2*x); };
+const rate = (em, bonus) => flow(em) * bonus;
+function streakBonus(){
+  const days = new Set(sessions.map(s => dk(s.start)));
+  let n = 0; const d = new Date(); d.setHours(12); d.setDate(d.getDate()-1);
+  while (days.has(dk(d.getTime()))) { n++; d.setDate(d.getDate()-1); }
+  return 1 + Math.min(.35, .05*n);
+}
+
+/* ---------- pixel drawing ---------- */
+let C = null, T = 0, SWAY = false;
+const px = (x,y,c) => { C.fillStyle = c; C.fillRect(Math.round(x), Math.round(y), 1, 1); };
+const rect = (x,y,w,h,c) => { C.fillStyle = c; C.fillRect(x,y,w,h); };
+function line(x0,y0,x1,y1,c){ const n = Math.max(Math.abs(x1-x0), Math.abs(y1-y0), 1); for(let i=0;i<=n;i++) px(x0+(x1-x0)*i/n, y0+(y1-y0)*i/n, c); }
+
+const BG = '#e9eadf', BODY = '#d9d6c8', HI = '#f1eee1', SH = '#b7b3a2', OUT = '#7e7b6c';
+const G1 = ['#2d5a34','#43803c','#74b04b','#a6d067'];
+const TONES = [[G1[0],G1[1],G1[2]], [G1[1],G1[2],G1[3]], ['#4d7a45','#8fb35a','#cddc95']];
+const PETALS = [['#f7f5ea','#d3cfb6'], ['#f4b73c','#d98a22'], ['#f2a3b9','#d46f90']];
+const CENTERS = ['#e0a52a','#8a5a2a','#e0a52a'];
+const PINKS = [['#e0607f','#a8375f'], ['#b77ad0','#7d4a9c'], ['#f08a5d','#c55a35']];
+
+const SPECIES = {
+  tall:  {h:[52,72], n:1, arch:0},
+  bell:  {h:[36,50], n:1, arch:1},
+  spike: {h:[30,44], n:1, arch:0},
+  wheat: {h:[26,38], n:5, arch:0},
+  daisy: {h:[16,28], n:1, arch:0},
+  pink:  {h:[18,30], n:2, arch:0},
+  fern:  {h:[18,30], n:1, arch:1}
+};
+const NAMES = Object.keys(SPECIES);
+
+function cluster(cx,cy,r,seed){
+  const R = Math.ceil(r);
+  for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){
+    const d = Math.hypot(dx, dy*1.05); if(d > r+.3) continue;
+    const h = hash(Math.round(cx)+dx, Math.round(cy)+dy, seed);
+    if(d > r-.6 && h < .3) continue;
+    px(cx+dx, cy+dy, h<.25 ? '#e8962f' : h<.7 ? '#f2c14e' : '#f8dc7a');
+  }
+}
+function daisy(cx,cy,r,pal){
+  const pc = PETALS[pal], cc = CENTERS[pal], R = Math.max(1, Math.round(r));
+  if(r < 1.4){ px(cx,cy,'#9bc060'); px(cx,cy-1,pc[1]); return; }
+  for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){
+    const d = Math.hypot(dx,dy); if(d > R+.4) continue;
+    if(d <= R*.45+.2){ px(cx+dx,cy+dy,cc); continue; }
+    const a = Math.round(Math.atan2(dy,dx)/(Math.PI/4));
+    if(d > R-.3 && a%2 !== 0 && R >= 2) continue;
+    px(cx+dx, cy+dy, dy>0 ? pc[1] : pc[0]);
+  }
+}
+function bell(x,y,s){
+  const L = '#f0f2cf', D = '#cdd09b';
+  if(s === 1){ px(x,y,L); rect(x-1,y+1,3,1,L); px(x-1,y+2,D); px(x+1,y+2,D); }
+  else { rect(x-1,y,3,1,L); rect(x-2,y+1,5,1,L); rect(x-2,y+2,5,1,L); px(x-2,y+2,D); px(x+2,y+2,D); px(x-2,y+3,D); px(x,y+3,D); px(x+2,y+3,D); }
+}
+function pinkF(x,y,b,pc){
+  if(b < .15){ px(x,y,'#9bc060'); return; }
+  px(x,y,pc[0]); px(x+1,y,pc[0]); px(x,y-1,pc[1]); px(x-1,y,pc[0]);
+  if(b > .5){ px(x+1,y-1,pc[1]); px(x,y+1,pc[1]); px(x-1,y-1,pc[0]); }
+}
+function drawLeaf(x,y,side,len,tone){
+  for(let u=1;u<=len;u++){
+    const lx = x+side*u, ly = y-Math.round(u*.5)+(u>len*.75?1:0);
+    px(lx,ly,tone[1]);
+    if(len>=4 && u>1 && u<len) px(lx,ly-1,tone[2]);
+    if(len>=5 && u>1 && u<len-1) px(lx,ly+1,tone[0]);
+  }
+}
+
+function drawStem(P,sp,tone,ax,ay,h,lean,grow,j){
+  const steps = Math.max(2, Math.ceil(h*2));
+  const sway = SWAY ? Math.sin(T*1.3 + P.s*.7 + j*.5)*.9*(h/50) : 0;
+  const wheat = P.sp === 'wheat', pts = [];
+  for(let k=0;k<=steps;k++){
+    const f = k/steps; let dx, y;
+    if(sp.arch){ dx = lean*h*.75*Math.pow(f,2.1); y = ay - h*(f-.38*f*f*f); }
+    else { dx = lean*h*.35*f*f + Math.sin(f*5+P.seed)*h*.04*f; y = ay - h*f; }
+    dx += sway*f*f;
+    pts.push([ax+dx, y]);
+  }
+  pts.forEach(([x,y],k) => {
+    px(x, y, wheat ? '#c9b46f' : (k%11===10 ? tone[0] : tone[1]));
+    if(h>30 && k<steps*.45 && !wheat) px(x+1,y,tone[0]);
+  });
+  const dense = P.sp === 'fern', nL = Math.floor(h/(dense ? 3 : 7.5));
+  for(let l=0;l<nL;l++){
+    const f = .05 + .85*(l+.5)/nL, p = pts[Math.round(f*steps)];
+    const side = (l+j)%2 ? 1 : -1;
+    let len = (2 + 7*Math.sin(Math.PI*(.1+.8*f)))*(.5+.5*grow);
+    if(dense) len *= .6; if(wheat) len *= .75;
+    drawLeaf(p[0], p[1], side, Math.max(2, Math.round(len)), tone);
+  }
+  const b = h > 10 ? clamp((grow-.4)/.45, 0, 1) : 0, tip = pts[steps];
+  switch(P.sp){
+    case 'tall':
+      cluster(tip[0], tip[1]-1, 1+2.8*b, P.seed);
+      if(grow > .3) [-1,1].forEach((sd,q) => {
+        const s = pts[Math.round(steps*(q ? .78 : .6))], L = 3+8*grow, ex = s[0]+sd*L, ey = s[1]-L*.7;
+        line(s[0],s[1],ex,ey,tone[1]); cluster(ex, ey-1, .8+2.2*b, P.seed+q+1);
+      });
+      break;
+    case 'bell':
+      for(let m=0;m<6;m++){
+        if(!(b > m*.13 || (m===0 && grow > .25))) continue;
+        const p = pts[Math.round((.45+m*.095)*steps)], sx = p[0]+(m%2?1:-1);
+        px(sx,p[1]+1,tone[1]); px(sx,p[1]+2,tone[1]); bell(sx, p[1]+3, b > .55 ? 2 : 1);
+      }
+      break;
+    case 'spike': {
+      const i0 = Math.round(steps*.5);
+      for(let k=i0;k<=steps;k++){
+        const x = pts[k][0], y = pts[k][1], q = (k-i0)/((steps-i0)||1);
+        const wd = Math.round((1+2.2*b)*(1-.65*q));
+        for(let d=-wd;d<=wd;d++){ const hh = hash(Math.round(x)+d, Math.round(y), P.seed); px(x+d,y, hh<.18 ? '#e87d4f' : hh<.6 ? '#b03d66' : '#7a2347'); }
+      }
+      break; }
+    case 'wheat':
+      if(grow > .25){
+        for(let k=0;k<5;k++){ px(tip[0],tip[1]+k-4,k%2?'#d9c37a':'#bfa65a'); if(k>0&&k<4) px(tip[0]+(k%2?1:-1),tip[1]+k-4,'#d9c37a'); }
+        px(tip[0],tip[1]-5,'#bfa65a'); px(tip[0]+(j%2?1:-1),tip[1]-6,'#bfa65a');
+      }
+      break;
+    case 'daisy': daisy(tip[0], tip[1], 1+2.2*b, P.pal); break;
+    case 'pink': {
+      const pc = PINKS[P.pal];
+      pinkF(tip[0], tip[1], b, pc);
+      [.55,.8].forEach((q,i) => { if(grow > .3){ const p = pts[Math.round(q*steps)]; pinkF(p[0]+(i?2:-2), p[1]-1, b, pc); } });
+      break; }
+  }
+}
+function drawPlant(P,G){
+  if(G < P.s) return;
+  const sp = SPECIES[P.sp], grow = 1-Math.exp(-(G-P.s)/P.tau), H = 2+(P.maxH-2)*grow, tone = TONES[P.tone];
+  for(let j=0;j<sp.n;j++){
+    const off = j-(sp.n-1)/2, h = H*(sp.n>1 ? .75+.25*hash(j,7,P.seed) : 1);
+    drawStem(P, sp, tone, P.x+Math.round(off*2.4), P.y, h, P.lean+off*.3, grow, j);
+  }
+}
+function mkPlant(sp,x,y,i,r,hs,mid,dir){
+  const S = SPECIES[sp], maxH = (S.h[0]+(S.h[1]-S.h[0])*r())*hs;
+  const rr = r(); const lean = dir ? dir*(.7+.5*rr) : S.arch ? (x<mid?-1:1)*(.5+.5*rr) : (rr-.5)*.8;
+  return {sp,x,y,s:i*(i+1)/2,maxH,tau:9+2*i,lean,seed:Math.floor(r()*1e6),tone:Math.floor(r()*3),pal:Math.floor(r()*3)};
+}
+
+/* vines: wandering paths along the computer, revealed as G grows */
+const VINES = [
+  {s:6,   a:[60,169],  o:'v', d:-1, N:100, dr:-.12},
+  {s:16,  a:[46,182],  o:'h', d: 1, N:112, dr:0},
+  {s:30,  a:[132,97],  o:'v', d: 1, N:74,  dr:.1},
+  {s:55,  a:[150,198], o:'h', d:-1, N:96,  dr:-.02},
+  {s:85,  a:[60,96],   o:'h', d: 1, N:76,  dr:0},
+  {s:130, a:[132,169], o:'v', d:-1, N:74,  dr:.08},
+  {s:200, a:[44,197],  o:'h', d: 1, N:106, dr:0}
+];
+function framePath(r){
+  const pts = [], ph = r()*6;
+  const seg = [[67,150,67,102],[67,102,125,102],[125,102,125,150]];
+  let k = 0;
+  seg.forEach(sg => {
+    const n = Math.max(Math.abs(sg[2]-sg[0]), Math.abs(sg[3]-sg[1]));
+    for(let i=0;i<n;i++){
+      const x = sg[0]+(sg[2]-sg[0])*i/n, y = sg[1]+(sg[3]-sg[1])*i/n, w = Math.sin(k++*.45+ph)*1.4;
+      pts.push(sg[0]===sg[2] ? [x+w, y] : [x, y+w]);
+    }
+  });
+  return pts;
+}
+function vinePath(V,r){
+  if(V.o === 'f') return framePath(r);
+  const pts = []; let x = V.a[0], y = V.a[1]; const ph = r()*6, fr = .3+r()*.15;
+  for(let k=0;k<=V.N;k++){
+    pts.push([x,y]);
+    if(V.o === 'v'){ y += V.d; x += V.dr + Math.sin(k*fr+ph)*.7; }
+    else { x += V.d; y += V.dr + Math.sin(k*fr+ph)*.7; }
+  }
+  return pts;
+}
+function drawVine(V,path,G,seed,idx){
+  if(G < V.s) return;
+  const L = Math.floor(V.N*(1-Math.exp(-(G-V.s)/55)));
+  const fc = PINKS[idx%3][0];
+  for(let k=0;k<=L && k<path.length;k++){
+    const x = path[k][0], y = path[k][1];
+    px(x,y, k%4<2 ? G1[0] : G1[1]);
+    if(k%5 === 3){
+      const side = ((k/5)|0)%2 ? 1 : -1;
+      if(V.o !== 'h'){ px(x+side,y,G1[2]); px(x+2*side,y-1,G1[3]); px(x+side,y-1,G1[1]); }
+      else { px(x,y+side,G1[2]); px(x+1,y+2*side,G1[3]); px(x+1,y+side,G1[1]); }
+    }
+    if(k%19 === 12 && k < L-3 && G > V.s+25){ px(x+1,y+1,fc); px(x,y+1,fc); px(x+1,y,'#f6f2dc'); }
+  }
+}
+function blob(cx,cy,r,seed,G){
+  const R = Math.ceil(r+1);
+  for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){
+    const hh = hash(Math.round(cx)+dx, Math.round(cy)+dy, seed);
+    if(Math.hypot(dx,dy) > r + (hh-.5)*1.6) continue;
+    const v = (-dx*.4 - dy*.6)/r + (hh-.5)*.6;
+    px(cx+dx, cy+dy, G1[v>.45?3:v>0?2:v>-.4?1:0]);
+    if(G > 120 && hash(Math.round(cx)+dx, Math.round(cy)+dy, seed+9) < .07) px(cx+dx, cy+dy, hh<.5 ? '#f6f0e0' : '#eeb6c4');
+  }
+}
+function drawTree(G,seed){
+  const s = 30; if(G < s) return;
+  const Ht = Math.min(78, 6+30*Math.log(1+(G-s)/25)), ti = Math.abs(seed)%3, ax = [76,96,118][ti], ay = 97, lean = [-.2,.05,.2][ti];
+  const wdt = 1+Math.min(3, Math.floor(Ht/22)), sway = SWAY ? Math.sin(T*.9)*1.2*(Ht/60) : 0;
+  const at = f => [ax + lean*Ht*f*f*.9 + sway*f*f, ay - Ht*f];
+  const steps = Math.ceil(Ht*2);
+  for(let k=0;k<=steps;k++){
+    const f = k/steps, p = at(f), w = Math.max(1, Math.round(wdt*(1-f*.6)));
+    for(let i=0;i<w;i++) px(p[0]-Math.floor(w/2)+i, p[1], i===0 ? '#8a6a4c' : '#6b4f3a');
+  }
+  [.4,.6,.78].forEach((q,i) => {
+    const b = at(q), sd = i%2 ? 1 : -1, L = Ht*.3*(1.15-q), ex = b[0]+sd*L, ey = b[1]-L*.7;
+    line(b[0],b[1],ex,ey,'#6b4f3a'); blob(ex, ey, 2+Ht/16, seed+i*31, G);
+  });
+  const t = at(1); blob(t[0], t[1]-2, 3+Ht/9, seed+5, G);
+}
+
+const GW = 176, GH = 204, OX = 8, OY = 0;
+const gcache = new Map();
+function getGarden(seed){
+  if(gcache.has(seed)) return gcache.get(seed);
+  const r = mulberry(seed);
+  let A = [[92,147],[62,183],[108,147],[40,196],[106,161],[132,183],[152,184],[80,147],[96,183],[78,96],[118,96],[50,183],[116,147],[86,183],[144,196],[100,147]];
+  let ORDER = ['tall','daisy','bell','spike','wheat','pink','daisy','fern','tall','bell','spike','wheat','pink','fern','daisy','tall'];
+  const shuf = arr => { arr = arr.slice(); for(let i=arr.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; } return arr; };
+  A = shuf(A); ORDER = shuf(ORDER);
+  const plants = [];
+  for(let i=0;i<30;i++){
+    const a = A[i%A.length], cyc = Math.floor(i/A.length);
+    const sp = i < ORDER.length ? ORDER[i] : NAMES[Math.floor(r()*NAMES.length)];
+    plants.push(mkPlant(sp, a[0]+Math.round((r()-.5)*(10+cyc*8)), a[1], i, r, 1, 96, 0));
+  }
+  const sl = shuf(VINES.map(v => v.s));
+  const vines = VINES.map((v,i) => { const w = Object.assign({}, v, {s: sl[i]}); return {v: w, path: vinePath(w, r)}; });
+  const g = {plants, vines}; gcache.set(seed, g); return g;
+}
+
+function drawIvy(G){
+  if(G < 3) return;
+  const R = 24*(1-Math.exp(-(G-3)/70));
+  for(let y=104;y<148;y++) for(let x=69;x<123;x++){
+    const d = Math.min(x-69, 122-x, y-104, 147-y), n = hash(x,y,41);
+    if(d > R*(.55+.9*hash(x>>1,y>>1,17)) || n > .78) continue;
+    const m = hash(x,y,5);
+    px(x,y, m<.22 ? G1[0] : m<.6 ? G1[1] : m<.88 ? G1[2] : G1[3]);
+    if(m > .985 && G > 60) px(x,y,'#f6f0e0');
+  }
+}
+/* background: plants and vines rooted around the edges of the whole page */
+const bgc = $('#bg'), bgx = bgc.getContext('2d'), fxc = $('#fx'), fxx = fxc.getContext('2d'), glc = $('#gl'), glx = glc.getContext('2d');
+let BW = 0, BH = 0, BS = 4;
+function sizeBg(){
+  BS = innerWidth < 600 ? 3 : 4;
+  BW = Math.ceil(innerWidth/BS); BH = Math.ceil(innerHeight/BS);
+  bgc.width = BW; bgc.height = BH; fxc.width = BW; fxc.height = BH; glc.width = innerWidth; glc.height = innerHeight;
+}
+const bgcache = {};
+function getBg(seed){
+  const key = seed+'|'+BW+'|'+BH;
+  if(bgcache[key]) return bgcache[key];
+  const r = mulberry(seed*31+7), n = clamp(Math.floor(BW/6), 18, 72), plants = [], vines = [];
+  for(let i=0;i<n;i++){
+    const u = r(), side = r(), sp = NAMES[Math.floor(r()*NAMES.length)];
+    let x, y, dir = 0;
+    if(side < .72){ /* ground, concentrated toward the left and right margins */
+      x = BW*(u<.5 ? u*.62 : 1-(1-u)*.62); y = BH-1;
+    } else if(side < .86){ x = 1; y = BH*(.35+.65*r()); dir = 1; }
+    else { x = BW-2; y = BH*(.35+.65*r()); dir = -1; }
+    plants.push(mkPlant(sp, Math.round(x), Math.round(y), 0, r, .8+r()*.9, BW/2, dir));
+    const p = plants[i]; p.s = 1.25*Math.pow(i,1.55); p.tau = 10+i*.9;
+  }
+  const m = Math.max(2, Math.min(7, Math.floor(BW/45)));
+  for(let k=0;k<m;k++){
+    const left = k%2 === 0, x0 = left ? 2+r()*6 : BW-3-r()*6;
+    const V = {s:5+k*18, a:[x0,0], o:'v', d:1, N:Math.floor(BH*(.35+.4*r())), dr:(left?1:-1)*.12};
+    vines.push({v:V, path:vinePath(V,r)});
+    const W = {s:10+k*22, a:[x0,BH-1], o:'v', d:-1, N:Math.floor(BH*(.3+.4*r())), dr:(left?1:-1)*.08};
+    vines.push({v:W, path:vinePath(W,r)});
+  }
+  return bgcache[key] = {plants, vines};
+}
+function renderBg(G,seed){
+  C = bgx; bgx.setTransform(1,0,0,1,0,0); bgx.clearRect(0,0,BW,BH);
+  const g = getBg(seed == null ? 1 : seed);
+  g.vines.forEach((o,i) => drawVine(o.v, o.path, G, seed, i));
+  g.plants.forEach(P => drawPlant(P, G));
+}
+function drawComputer(){
+  rect(60,171,78,3,'rgba(70,70,45,.13)');
+  rect(59,95,74,76,OUT); rect(60,96,72,74,BODY);
+  rect(60,96,72,2,HI); rect(60,96,2,74,HI); rect(130,96,2,74,SH); rect(60,168,72,2,SH);
+  [[59,95],[132,95],[59,170],[132,170]].forEach(p => C.clearRect(p[0],p[1],1,1));
+  rect(66,101,60,50,'#a9a595'); rect(67,102,58,48,'#1f2622'); rect(69,104,54,44,'#2b332f');
+  rect(70,105,10,1,'#3d4a43'); rect(70,105,1,6,'#3d4a43');
+  if(Math.floor(T*1.6)%2) rect(73,109,3,5,'#6fae4b');
+  rect(70,158,3,3,'#8a8776'); rect(76,159,14,1,'#9a9787');
+  rect(98,159,22,2,'#5f5c50'); rect(98,161,22,1,HI);
+  rect(66,171,60,3,'#bdb9a8');
+}
+function drawKeyboard(){
+  rect(43,181,106,18,OUT); rect(44,182,104,16,BODY); rect(44,182,104,1,HI); rect(44,196,104,2,SH);
+  for(let r=0;r<4;r++) for(let k=0;k<18;k++){
+    if(r===3 && (k<3 || k>13)) continue;
+    rect(47+k*4, 184+r*3, 3, 2, r===3 ? HI : '#efecdf');
+  }
+  for(let r=0;r<4;r++) for(let k=0;k<4;k++) rect(125+k*5, 184+r*3, 4, 2, '#efecdf');
+  rect(154,187,14,9,OUT); rect(155,188,12,7,BODY); rect(155,188,12,1,HI); rect(160,188,1,3,SH);
+}
+/* ---------- rewards: butterflies and rare animal visits ---------- */
+const ANIMALS = ['chick','rabbit','chicken','duck','mallard','hen','grabbit'], UNLOCK = [40,40,100,100,200,200,200];
+const BFLY = [
+  {a:'#2c4a6b', b:'#d9572b', d:'#4a2a20'}, {a:'#7a7266', b:'#f3f1e8', d:'#4a4238'}, {a:'#2a2a2e', b:'#4f5558', d:'#151518'},
+  {a:'#c8901e', b:'#f6d34a', d:'#5a3c12'}, {a:'#2a2418', b:'#e8dcb0', d:'#2a2418'}, {a:'#6c6a58', b:'#e08a3a', d:'#3a3428'}
+];
+const BF_OPEN = ['aa.....aa','aaa.d.aaa','abbbdbbba','.abbdbba.','..bb.bb..','...a.a...'];
+const BF_SHUT = ['...a.a...','..aadaa..','..abdba..','..abdba..','...bdb...','....d....'];
+function drawButterfly(x,y,frame,pal){
+  (frame ? BF_SHUT : BF_OPEN).forEach((row,j) => { for(let i=0;i<9;i++){ const ch = row[i]; if(ch !== '.') px(x+i, y+j, pal[ch]); } });
+}
+function renderFx(){
+  C = fxx; fxx.setTransform(1,0,0,1,0,0); fxx.clearRect(0,0,BW,BH);
+  if(S.status === 'idle' || S.seed == null) return;
+  let n = 0; [25,50,90,140,200,300,420,560].forEach(t => { if(S.G >= t) n++; });
+  const sd = S.seed % 9973;
+  for(let k=0;k<n;k++){
+    const h = i => hash(k, sd, 10+i), w1 = .2+.15*h(2);
+    const x = BW*(.08+.84*h(1)) + (BW*.07+16*h(4))*Math.sin(w1*T+h(6)*6) + BW*.05*Math.sin(.07*T+k);
+    const y = BH*(.12+.6*h(3)) + (10+18*h(5))*Math.sin(1.9*w1*T+h(7)*6);
+    drawButterfly(x-4, y-3, Math.floor(T*7+k*3)%2, BFLY[(k+sd)%6]);
+  }
+}
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function renderGl(){
+  glx.setTransform(1,0,0,1,0,0); glx.clearRect(0,0,glc.width,glc.height);
+  if(!isDark()) return;
+  const seed = (S.seed == null ? 1 : S.seed) % 9973, n = S.status === 'idle' ? 8 : clamp(8+Math.floor(S.G/12), 8, 30);
+  glx.globalCompositeOperation = 'lighter';
+  for(let k=0;k<n;k++){
+    const h = i => hash(k, seed, 40+i), w = .12+.12*h(2);
+    const x = BW*(.04+.92*h(1)) + (BW*.04+8*h(4))*Math.sin(w*T+h(6)*6), y = BH*(.3+.65*h(3)) + (6+10*h(5))*Math.sin(1.3*w*T+h(7)*6);
+    const b = .65+.35*Math.sin(T*(.8+h(8))+k*2), cx = Math.round(x)*BS, cy = Math.round(y)*BS, R = (26+16*h(9))*BS*(.8+.4*b);
+    const g = glx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'rgba(190,255,110,'+(.34*b)+')'); g.addColorStop(.35,'rgba(150,230,80,'+(.12*b)+')'); g.addColorStop(1,'rgba(120,200,60,0)');
+    glx.fillStyle = g; glx.fillRect(cx-R, cy-R, R*2, R*2);
+    glx.globalAlpha = Math.min(1, .5+b*.5);
+    glx.fillStyle = '#9ed44e'; glx.fillRect(cx-BS, cy, BS*3, BS); glx.fillRect(cx, cy-BS, BS, BS*3);
+    glx.fillStyle = '#f4ffb0'; glx.fillRect(cx, cy, BS, BS);
+    glx.globalAlpha = 1;
+  }
+  glx.globalCompositeOperation = 'source-over';
+}
+const SLOTS = [];
+for(let i=0;i<4;i++) SLOTS.push([64+16*i,95]);
+for(let i=0;i<7;i++) SLOTS.push([46+16*i,181]);
+[12,28,152,168].forEach(x => SLOTS.push([x,203]));
+function addAnimal(k){
+  if(!S.animals || S.animals.length >= SLOTS.length) return;
+  const r = mulberry(S.seed*13+5), order = SLOTS.map((_,i) => i);
+  for(let i=order.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [order[i],order[j]] = [order[j],order[i]]; }
+  S.animals.push({k, slot:order[S.animals.length], f:Math.random() < .5 ? 1 : 0});
+  persist();
+}
+function checkVisit(){
+  if(S.status !== 'running' || S.G < 40) return;
+  const w = Math.floor(Date.now()/60000);
+  if(S.lastW === w) return;
+  S.lastW = w;
+  if(hash(w, S.seed%9973, 3) > Math.min(.2, .04+S.G/2500)) return;
+  const av = ANIMALS.filter((a,i) => S.G >= UNLOCK[i]);
+  addAnimal(av[Math.floor(hash(w, S.seed%9973, 5)*av.length)]);
+}
+function mkR(x,y0,W,flip){ return (dx,dy,w,h,c) => rect(flip ? x+W-dx-w : x+dx, y0+dy, w, h, c); }
+function bird(x,y,flip,o){
+  const R = mkR(x,y-12,13,flip);
+  R(0,3,2,3,o.B); R(1,5,9,4,o.B); R(2,4,7,1,o.B); R(2,9,7,1,o.S); R(3,6,4,2,o.S);
+  if(o.br) R(7,5,3,3,o.br);
+  R(8,2,3,3,o.H); R(8,4,3,2,o.H);
+  if(o.ring) R(8,5,3,1,'#f4f1ea');
+  if(o.comb){ R(8,1,2,1,'#d8402f'); R(9,0,1,1,'#d8402f'); R(10,5,1,2,'#d8402f'); }
+  R(10,3,1,1,'#222'); R(11,3,2,1,o.bk);
+  R(4,10,1,2,'#e8902f'); R(7,10,1,2,'#e8902f');
+}
+function chick(x,y,flip){
+  const R = mkR(x,y-7,8,flip);
+  R(0,3,5,3,'#f6d34a'); R(1,2,3,1,'#f6d34a'); R(3,0,4,3,'#f6d34a'); R(1,4,3,1,'#d9a92a');
+  R(5,1,1,1,'#222'); R(7,1,1,1,'#e8782a'); R(2,6,1,1,'#e8782a'); R(4,6,1,1,'#e8782a');
+}
+function rabbit(x,y,flip,W,Ws){
+  const R = mkR(x,y-10,11,flip);
+  R(0,5,7,4,W); R(1,4,5,1,W); R(1,8,5,1,Ws); R(6,3,5,4,W); R(0,4,2,2,'#ffffff');
+  R(7,0,1,3,W); R(9,0,1,3,W); R(7,1,1,1,'#e8a0b0'); R(9,1,1,1,'#e8a0b0');
+  R(9,4,1,1,'#222'); R(10,5,1,1,'#e88aa0'); R(1,9,3,1,Ws); R(6,9,3,1,Ws);
+}
+const DRAW = {
+  chick, rabbit: (x,y,f) => rabbit(x,y,f,'#f4f1ea','#cfc9bd'), grabbit: (x,y,f) => rabbit(x,y,f,'#8a8a92','#62626a'),
+  chicken: (x,y,f) => bird(x,y,f,{B:'#f4f1ea',S:'#cfc9bd',H:'#f4f1ea',comb:1,bk:'#e8902f'}),
+  hen: (x,y,f) => bird(x,y,f,{B:'#a8582e',S:'#7a3d1e',H:'#a8582e',comb:1,bk:'#e8902f'}),
+  duck: (x,y,f) => bird(x,y,f,{B:'#f4f1ea',S:'#cfc9bd',H:'#f4f1ea',bk:'#e8902f'}),
+  mallard: (x,y,f) => bird(x,y,f,{B:'#b9a98a',S:'#8d7f66',H:'#2f7a4a',br:'#8a4a2a',ring:1,bk:'#e8c032'})
+};
+function drawAnimals(list){
+  (list || []).forEach((a,i) => {
+    const sl = SLOTS[a.slot]; if(!sl) return;
+    const bob = SWAY ? Math.floor(T*2+i*1.7)%2 * (a.k.indexOf('rabbit') >= 0 ? 2 : 1) : 0;
+    DRAW[a.k](sl[0], sl[1]-bob, !!a.f);
+  });
+}
+function renderGarden(ctx,G,seed,animals){
+  C = ctx; ctx.setTransform(1,0,0,1,-OX,-OY);
+  ctx.clearRect(OX,OY,GW,GH);
+  drawComputer(); drawKeyboard();
+  if(seed == null) return;
+  const g = getGarden(seed);
+  g.vines.forEach((o,i) => drawVine(o.v, o.path, G, seed, i));
+  drawTree(G, seed);
+  g.plants.forEach(P => drawPlant(P, G));
+  drawAnimals(animals);
+}
+
+/* ---------- 3x5 bitmap font for the calendar ---------- */
+const FONT = {
+  '0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001',
+  '5':'111100111001111','6':'111100111101111','7':'111001001010010','8':'111101111101111','9':'111101111001111',
+  '.':'000000000000010',':':'000010000010000','-':'000000111000000','M':'101111111101101','T':'111010010010010','W':'101101111111101','F':'111100110100100','S':'111100111001111'
+};
+function glyphs(str,x,y,c){
+  for(const ch of str){
+    const g = FONT[ch]; if(g) for(let i=0;i<15;i++) if(g[i]==='1') px(x+i%3, y+((i/3)|0), c);
+    x += 4;
+  }
+}
+
+/* ---------- data ---------- */
+const sessions = load('dreamers.study', []);
+const prefs = load('dreamers.studyprefs', {mode:'down', mins:25});
+const S = {animals:[], lastW:-1, status:'idle', mode:prefs.mode, mins:prefs.mins, target:0, elapsed:0, G:0, seed:null, start:0, last:0, bonus:1};
+let savedSec = -1;
+
+const last = sessions[sessions.length-1];
+if(last){ S.G = last.G; S.seed = last.seed; S.animals = last.an || []; }
+const act = load('dreamers.studyactive', null);
+if(act){
+  Object.assign(S, {mode:act.mode, mins:act.mins, target:act.target, elapsed:act.elapsed, G:act.G, seed:act.seed, start:act.start, bonus:act.bonus, animals:act.an || [], status:'paused'});
+  $('#topic').value = act.topic || '';
+}
+
+/* ---------- timer ---------- */
+const fmt = sec => {
+  sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return (h ? h+':'+pad(m) : pad(m)) + ':' + pad(s);
+};
+function tick(){
+  if(S.status !== 'running') return;
+  const now = Date.now(); let dt = Math.max(0, (now-S.last)/1000); S.last = now;
+  if(S.mode === 'down') dt = Math.min(dt, S.target-S.elapsed);
+  const g0 = S.G;
+  S.G += dt/60*rate(S.elapsed/60 + dt/120, S.bonus); S.elapsed += dt;
+  [[40,0],[100,2],[200,4],[320,6]].forEach(m => { if(g0 < m[0] && S.G >= m[0]) addAnimal(ANIMALS[m[1]]); });
+  checkVisit();
+  if(S.mode === 'down' && S.elapsed >= S.target-1e-6) finish(true);
+}
+function persist(){
+  store('dreamers.studyactive', {mode:S.mode, mins:S.mins, target:S.target, elapsed:S.elapsed, G:S.G, seed:S.seed, start:S.start, bonus:S.bonus, an:S.animals, topic:$('#topic').value});
+}
+function play(){
+  if(S.status === 'running'){ pause(); return; }
+  if(S.status === 'idle'){
+    S.seed = 1+Math.floor(Math.random()*1e9); S.G = 0; S.elapsed = 0; S.start = Date.now();
+    S.target = S.mins*60; S.bonus = streakBonus();
+    S.animals = []; S.lastW = -1;
+  }
+  S.status = 'running'; S.last = Date.now(); SWAY = true; persist(); ui();
+}
+function pause(){ tick(); if(S.status !== 'running') return; S.status = 'paused'; SWAY = false; persist(); ui(); }
+function finish(auto){
+  if(S.status === 'idle') return;
+  const secs = Math.round(S.elapsed);
+  if(secs >= 5){
+    sessions.push({id:Date.now(), topic:$('#topic').value.trim(), start:S.start, end:Date.now(), secs, G:+S.G.toFixed(3), seed:S.seed, an:S.animals, mode:S.mode});
+    store('dreamers.study', sessions);
+  }
+  S.status = 'idle'; SWAY = false;
+  try{ localStorage.removeItem('dreamers.studyactive'); }catch(e){}
+  if(auto) chime();
+  ui();
+  if(!$('#vCal').hidden) renderCal();
+}
+function chime(){
+  try{
+    const a = new (window.AudioContext||window.webkitAudioContext)();
+    [660,880,1320].forEach((f,i) => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .04;
+      o.connect(g); g.connect(a.destination); o.start(a.currentTime+i*.18); o.stop(a.currentTime+i*.18+.14);
+    });
+  }catch(e){}
+}
+function snap(){
+  /* whole page as the user sees it: background garden, computer, clock, topic, date and time */
+  const k = 2, W = innerWidth, H = innerHeight;
+  renderBg(S.G, S.seed);
+  const c = document.createElement('canvas'); c.width = W*k; c.height = H*k;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const dk_ = isDark(), css = getComputedStyle(document.documentElement);
+  x.fillStyle = css.getPropertyValue('--bg').trim(); x.fillRect(0, 0, c.width, c.height);
+  x.filter = dk_ ? 'brightness(.55) saturate(.9)' : 'none';
+  x.drawImage(bgc, 0, 0, BW*BS*k, BH*BS*k);
+  x.filter = dk_ ? 'brightness(.7) saturate(.9)' : 'none';
+  renderFx();
+  const gr = $('#garden').getBoundingClientRect();
+  x.drawImage($('#garden'), gr.left*k, gr.top*k, gr.width*k, gr.height*k);
+  x.filter = dk_ ? 'brightness(.8)' : 'none';
+  x.drawImage(fxc, 0, 0, BW*BS*k, BH*BS*k);
+  x.filter = 'none';
+  if(dk_){ renderGl(); x.globalCompositeOperation = 'screen'; x.drawImage(glc, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; }
+  const cl = $('#clock'), cr = cl.getBoundingClientRect(), cs = getComputedStyle(cl);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = parseFloat(cs.fontSize)*k+'px '+cs.fontFamily; x.letterSpacing = (parseFloat(cs.letterSpacing)||0)*k+'px'; x.fillStyle = css.getPropertyValue('--clock').trim();
+  x.fillText(cl.textContent, (cr.left+cr.width/2)*k, (cr.top+cr.height/2)*k);
+  x.letterSpacing = '0px';
+  const d = new Date(), fs = parseFloat(cs.fontSize)*.28;
+  x.font = fs*k+'px '+cs.fontFamily; x.fillStyle = css.getPropertyValue('--ink').trim();
+  let y = cr.bottom + fs*1.6;
+  const tp = $('#topic').value.trim();
+  if(tp){ x.fillText(tp.toUpperCase(), W/2*k, y*k); y += fs*1.7; }
+  x.fillText(d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+'  '+pad(d.getHours())+':'+pad(d.getMinutes()), W/2*k, y*k);
+  c.toBlob(b => {
+    const d = new Date(), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'plants-'+dk(d.getTime())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.png';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+}
+function ui(){
+  const idle = S.status === 'idle';
+  $('#play').textContent = S.status === 'running' ? 'pause' : 'play';
+  $('#stop').disabled = idle;
+  $('#mDown').classList.toggle('on', S.mode === 'down'); $('#mUp').classList.toggle('on', S.mode === 'up');
+  ['#mDown','#mUp','#minus','#plus'].forEach(s => $(s).disabled = !idle);
+  $('#minus').style.visibility = $('#plus').style.visibility = S.mode === 'down' ? 'visible' : 'hidden';
+  paintClock();
+}
+let lastClock = '';
+function paintClock(){
+  let sec;
+  if(S.status === 'idle') sec = S.mode === 'down' ? S.mins*60 : 0;
+  else sec = S.mode === 'down' ? Math.ceil(S.target-S.elapsed-1e-6) : S.elapsed;
+  const t = fmt(sec);
+  if(t !== lastClock){ lastClock = t; $('#clock').textContent = t; document.title = S.status === 'idle' ? 'overgrown' : t; }
+}
+function setPrefs(){ store('dreamers.studyprefs', {mode:S.mode, mins:S.mins}); ui(); }
+$('#play').onclick = play;
+$('#stop').onclick = () => { pause(); finish(false); };
+$('#snap').onclick = snap;
+$('#mDown').onclick = () => { S.mode = 'down'; setPrefs(); };
+$('#mUp').onclick = () => { S.mode = 'up'; setPrefs(); };
+$('#minus').onclick = () => { S.mins = Math.max(5, S.mins-5); setPrefs(); };
+$('#plus').onclick = () => { S.mins = Math.min(240, S.mins+5); setPrefs(); };
+$('#topic').addEventListener('input', () => { if(S.status !== 'idle') persist(); });
+document.addEventListener('keydown', e => {
+  if(e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'BUTTON' && !$('#vTimer').hidden){ e.preventDefault(); play(); }
+  if(e.key === 'Escape') document.querySelectorAll('#scrim,.scrim').forEach(w => w.hidden = true);
+});
+
+/* ---------- loop ---------- */
+const gctx = $('#garden').getContext('2d');
+let calTick = 0, bgFrame = 0;
+sizeBg(); addEventListener('resize', () => { sizeBg(); renderBg(S.G, S.seed); renderFx(); renderGl(); });
+setInterval(() => {
+  T = performance.now()/1000;
+  tick();
+  if(S.status === 'running'){ const s = Math.floor(S.elapsed); if(s !== savedSec){ savedSec = s; persist(); } }
+  if(!$('#vTimer').hidden){ paintClock(); renderGarden(gctx, S.G, S.seed, S.animals); }
+  if(++bgFrame % 2 === 0) renderBg(S.G, S.seed);
+  renderFx(); renderGl();
+  if($('#vTimer').hidden && S.status === 'running' && ++calTick % 12 === 0 && $('#scrim').hidden) renderCal();
+}, 80);
+
+/* ---------- calendar ---------- */
+const cal = $('#cal'), cctx = cal.getContext('2d');
+const CW = 198, KX = 8, KY = 50, PX = 26, PY = 22;
+let calY = new Date().getFullYear(), calM = new Date().getMonth();
+const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function liveSession(){
+  if(S.status === 'idle' || S.elapsed < 5) return null;
+  return {id:'live', topic:$('#topic').value.trim(), start:S.start, end:Date.now(), secs:Math.round(S.elapsed), G:S.G, seed:S.seed, an:S.animals, mode:S.mode};
+}
+function byDay(){
+  const m = {}, lv = liveSession();
+  (lv ? sessions.concat([lv]) : sessions).forEach(s => { const k = dk(s.start); (m[k] = m[k] || {G:0, secs:0, list:[]}); m[k].G += s.G; m[k].secs += s.secs; m[k].list.push(s); });
+  return m;
+}
+function renderCal(){
+  C = cctx; cctx.clearRect(0,0,CW,190);
+  $('#month').textContent = MONTHS[calM]+' '+calY;
+  rect(1,34,CW-2,152,OUT); rect(2,35,CW-4,150,BODY); rect(2,35,CW-4,1,HI); rect(2,183,CW-4,2,SH);
+  const first = (new Date(calY,calM,1).getDay()+6)%7, dim = new Date(calY,calM+1,0).getDate();
+  const data = byDay(), todayK = dk(Date.now());
+  'MTWTFSS'.split('').forEach((ch,c) => { rect(KX+c*PX,38,24,8,'#c9c6b6'); glyphs(ch, KX+c*PX+10, 40, '#6b6a5d'); });
+  const cells = [];
+  for(let i=0;i<42;i++){
+    const col = i%7, row = (i/7)|0, kx = KX+col*PX, ky = KY+row*PY, day = i-first+1, inM = day >= 1 && day <= dim;
+    const key = calY+'-'+pad(calM+1)+'-'+pad(day), D = inM ? data[key] : null;
+    rect(kx,ky,24,20,'#8d8a7b');
+    rect(kx+1,ky+1,22,18, inM ? (key === todayK ? '#d3e4b4' : '#e6e3d4') : '#cfccbd');
+    if(inM){ rect(kx+1,ky+1,22,1,'#f6f4ea'); rect(kx+1,ky+1,1,18,'#f6f4ea'); rect(kx+1,ky+18,22,1,'#b4b1a0'); rect(kx+22,ky+1,1,18,'#b4b1a0'); }
+    cells.push({kx,ky,day,inM,D,key});
+  }
+  cells.forEach(c => {
+    if(!c.inM || !c.D) return;
+    const r = mulberry(hash(calY*12+calM, c.day, 77)*1e9|0), Gv = c.D.G*1.8+2, n = Math.min(5, 1+Math.floor(Math.sqrt(c.D.G)/2));
+    for(let i=0;i<n;i++){
+      const sp = ['daisy','pink','bell','fern','wheat'][i];
+      drawPlant(mkPlant(sp, c.kx+11+r()*10, c.ky+18, i, r, .3, c.kx+4, .3+r()*.4), Gv);
+    }
+    if(c.D.G > 12){
+      const len = Math.min(24, Math.floor(c.D.G/2)), ph = c.day;
+      for(let k=0;k<len;k++){ const y = c.ky+18+Math.sin(k*.5+ph)*1.2; px(c.kx+k, y, k%4<2?G1[0]:G1[1]); if(k%4===2) px(c.kx+k, y-1, G1[2]); }
+    }
+  });
+  cells.forEach(c => { if(!c.inM) return; const t = String(c.day); rect(c.kx+2, c.ky+2, t.length*4+1, 7, c.key === todayK ? '#d3e4b4' : '#e6e3d4'); glyphs(t, c.kx+3, c.ky+3, c.D ? '#2d5a34' : '#5b5a4e'); });
+  calCells = cells;
+}
+let calCells = [];
+cal.addEventListener('click', e => {
+  const b = cal.getBoundingClientRect(), x = (e.clientX-b.left)/b.width*CW, y = (e.clientY-b.top)/b.height*190;
+  const c = calCells.find(c => c.inM && x >= c.kx && x < c.kx+24 && y >= c.ky && y < c.ky+20);
+  if(c) openDay(c.key, c.day);
+});
+cal.addEventListener('mousemove', e => {
+  const b = cal.getBoundingClientRect(), x = (e.clientX-b.left)/b.width*CW, y = (e.clientY-b.top)/b.height*190;
+  cal.style.cursor = calCells.some(c => c.inM && x >= c.kx && x < c.kx+24 && y >= c.ky && y < c.ky+20) ? 'pointer' : 'default';
+});
+const dur = s => { const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? h+'h '+pad(m)+'m' : m ? m+'m '+pad(x)+'s' : x+'s'; };
+const tm = ts => pad(new Date(ts).getHours())+':'+pad(new Date(ts).getMinutes());
+function openDay(key, day){
+  const D = byDay()[key], list = D ? D.list : [];
+  $('#wTitle').textContent = MONTHS[calM].slice(0,3)+' '+day+', '+calY;
+  const tb = $('#wRows'); tb.innerHTML = '';
+  list.forEach((s,i) => {
+    const tr = document.createElement('tr'), c = document.createElement('canvas'); c.width = GW; c.height = GH;
+    renderGarden(c.getContext('2d'), s.G, s.seed, s.an);
+    tr.innerHTML = '<td class="n"><div></div></td><td class="tp"></td><td></td><td></td>';
+    tr.querySelector('div').append(c, String(i+1).padStart(2,'0'));
+    tr.children[1].textContent = s.topic || '-';
+    tr.children[2].textContent = dur(s.secs);
+    tr.children[3].textContent = tm(s.start)+' - '+tm(s.end);
+    tb.append(tr);
+  });
+  $('#wCount').textContent = list.length ? String(list.length) : '';
+  $('#wTotal').textContent = D ? dur(D.secs) : '';
+  $('#scrim').hidden = false;
+}
+$('#wClose').onclick = () => $('#scrim').hidden = true;
+$('#scrim').addEventListener('mousedown', e => { if(e.target.id === 'scrim') $('#scrim').hidden = true; });
+$('#prev').onclick = () => { if(--calM < 0){ calM = 11; calY--; } renderCal(); };
+$('#next').onclick = () => { if(++calM > 11){ calM = 0; calY++; } renderCal(); };
+
+/* ---------- help + message ---------- */
+/* Set ONE of these so the message window can reach you:
+   WEB3FORMS_KEY : access key from web3forms.com (enter your email there, the key is mailed to you)
+   FORM_ENDPOINT : a form service URL, e.g. https://formspree.io/f/xxxxxxx (messages arrive in your inbox)
+   CONTACT_EMAIL : opens the sender's mail app with the message ready to send to this address */
+const FORM_ENDPOINT = '', WEB3FORMS_KEY = '', CONTACT_EMAIL = '';
+document.querySelectorAll('.scrim').forEach(w => {
+  w.addEventListener('mousedown', e => { if(e.target === w) w.hidden = true; });
+  w.querySelector('[data-close]').onclick = () => w.hidden = true;
+});
+$('#fHelp').onclick = () => { $('#helpWin').hidden = false; };
+$('#fMsg').onclick = () => { $('#msgState').textContent = ''; $('#msgWin').hidden = false; $('#msgText').focus(); };
+$('#msgSend').onclick = async () => {
+  const text = $('#msgText').value.trim(), from = $('#msgFrom').value.trim(), st = $('#msgState');
+  if(!text){ st.textContent = ''; return; }
+  if(FORM_ENDPOINT || WEB3FORMS_KEY){
+    st.textContent = '...';
+    try{
+      const r = await fetch(WEB3FORMS_KEY ? 'https://api.web3forms.com/submit' : FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify({access_key:WEB3FORMS_KEY, subject:'overgrown message', message:text, email:from, app:'overgrown'})});
+      if(!r.ok) throw 0;
+      st.textContent = 'sent'; $('#msgText').value = '';
+    }catch(e){ st.textContent = 'failed'; }
+  } else if(CONTACT_EMAIL){
+    location.href = 'mailto:'+CONTACT_EMAIL+'?subject='+encodeURIComponent('overgrown message')+'&body='+encodeURIComponent(text+(from ? '\n\nfrom: '+from : ''));
+    st.textContent = 'sent';
+  } else st.textContent = 'unavailable';
+};
+
+/* ---------- theme ---------- */
+function setTheme(t){
+  document.documentElement.dataset.theme = t; $('#navTheme').textContent = t === 'dark' ? 'light' : 'dark';
+  store('dreamers.theme', t); renderBg(S.G, S.seed); renderGl();
+}
+$('#navTheme').onclick = () => setTheme(isDark() ? 'light' : 'dark');
+
+/* ---------- nav ---------- */
+function show(which){
+  $('#vTimer').hidden = which !== 'timer'; $('#vCal').hidden = which !== 'cal';
+  $('#navTimer').classList.toggle('on', which === 'timer'); $('#navCal').classList.toggle('on', which === 'cal');
+  if(which === 'cal') renderCal();
+}
+$('#navTimer').onclick = () => show('timer');
+$('#navCal').onclick = () => show('cal');
+
+setTheme(load('dreamers.theme', 'light'));
+ui();
+</script>
+</body>
+</html>
